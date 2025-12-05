@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AI Chatbot — Smart Demo</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#071022; --card:#0b1220; --muted:#9aa4b2; --accent:#6ee7b7;
+      --danger:#ff8a8a; --spam:#ffd97a;
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial;}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#071026,#071922);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:18px;}
+    .app{width:1000px;max-width:100%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; box-shadow:0 6px 30px rgba(2,6,23,0.6); overflow:hidden; display:grid;grid-template-columns:340px 1fr;}
+    .sidebar{background:var(--card); padding:18px; min-height:600px;}
+    .brand{font-weight:700; font-size:20px; margin-bottom:12px; color:var(--accent)}
+    .muted{color:var(--muted); font-size:13px;}
+    label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+    input[type="text"], input[type="email"], input[type="password"], select{
+      width:100%; padding:10px 12px; margin-top:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit
+    }
+    button{margin-top:12px;padding:10px 12px;border-radius:8px;border:none;cursor:pointer;background:linear-gradient(90deg,#3ee7b2,#2cc6a3);color:#042; font-weight:600}
+    .small-btn{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px}
+    hr{border:none;height:1px;background:rgba(255,255,255,0.02);margin:16px 0}
+    .chat-wrap{display:flex;flex-direction:column; padding:18px; gap:12px;}
+    .header{display:flex;align-items:center;justify-content:space-between}
+    .welcome{font-size:18px;font-weight:600}
+    .status{font-size:13px;color:var(--muted)}
+    .messages{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); overflow:auto}
+    .msg{margin-bottom:10px;max-width:75%;padding:10px 12px;border-radius:10px;position:relative;}
+    .msg.me{margin-left:auto;background:linear-gradient(90deg,#042b2a,#063634); color:var(--accent)}
+    .msg.bot{background:rgba(255,255,255,0.03); color: #e6eef6}
+    .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .badge{display:inline-block;padding:2px 6px;border-radius:6px;font-size:11px;margin-left:8px;background:rgba(255,255,255,0.03)}
+    .badge.abuse{background:linear-gradient(90deg, rgba(255,80,80,0.12), rgba(255,80,80,0.06)); color:var(--danger); border:1px solid rgba(255,80,80,0.12)}
+    .badge.spam{background:linear-gradient(90deg, rgba(255,190,80,0.08), rgba(255,190,80,0.03)); color:#7a4a00; border:1px solid rgba(255,190,80,0.08)}
+    .msg.highlight-abuse{box-shadow:0 6px 18px rgba(255,80,80,0.06); border-left:4px solid rgba(255,80,80,0.8)}
+    .msg.highlight-spam{box-shadow:0 6px 18px rgba(255,190,80,0.04); border-left:4px solid rgba(255,190,80,0.8)}
+    .composer{display:flex;gap:8px;align-items:center}
+    .composer input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit}
+    .users-list{margin-top:16px}
+    .user-row{padding:8px 10px;border-radius:8px;margin-top:8px;background:rgba(255,255,255,0.01);display:flex;justify-content:space-between;align-items:center}
+    .signout{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px}
+    .tone{font-size:12px;margin-left:8px;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);display:inline-block}
+    .tone.pos{color:#064e3b;background:rgba(34,197,94,0.06)}
+    .tone.neg{color:#7f1d1d;background:rgba(248,113,113,0.06)}
+    .tone.mid{color:#6b7280;background:rgba(156,163,175,0.04)}
+    .small{font-size:12px;color:var(--muted)}
+    .hint{font-size:12px;color:var(--muted);margin-top:8px}
+    .mini{font-size:11px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="sidebar">
+      <div class="brand">Smart AI Chatbot (Demo)</div>
+
+      <div id="auth-area">
+        <div id="auth-forms">
+          <div id="signup-form">
+            <div class="muted">Create account</div>
+            <label>Display name</label>
+            <input id="signup-username" type="text" placeholder="e.g. John Doe">
+            <label>Email</label>
+            <input id="signup-email" type="email" placeholder="your@email.com">
+            <label>Password</label>
+            <input id="signup-password" type="password" placeholder="min 6 chars">
+            <button id="btn-signup">Sign up</button>
+            <div class="hint small">Already have an account? <button id="show-login" class="small-btn">Log in</button></div>
+          </div>
+
+          <div id="login-form" style="display:none">
+            <div class="muted">Login</div>
+            <label>Email</label>
+            <input id="login-email" type="email">
+            <label>Password</label>
+            <input id="login-password" type="password">
+            <button id="btn-login">Log in</button>
+            <div class="hint small">New here? <button id="show-signup" class="small-btn">Create account</button></div>
+          </div>
+        </div>
+        <hr>
+      </div>
+
+      <div id="after-auth" style="display:none">
+        <div class="muted">Signed in as</div>
+        <div id="me" style="margin-top:6px;font-weight:600"></div>
+        <div class="file-note">You can sign out to test other users.</div>
+        <button id="btn-signout" class="signout" style="margin-top:10px">Sign out</button>
+        <div class="users-list">
+          <div class="muted" style="margin-top:12px">Active users (live)</div>
+          <div id="users" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-wrap">
+      <div class="header">
+        <div>
+          <div class="welcome" id="welcome">Welcome</div>
+          <div class="status" id="status">Please sign in to chat</div>
+        </div>
+        <div class="small muted">Realtime • Demo • Memory & Tone</div>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div>
+        <div class="composer">
+          <input id="input-message" placeholder="Type a message or ask: 'tell me a joke', 'tell me a fact', 'weather in Delhi' ..." disabled />
+          <button id="btn-send" disabled>Send</button>
+        </div>
+        <div class="hint small" style="margin-top:8px">Messages are stored in Firebase. Abusive/spam messages are flagged. Weather uses Open-Meteo (no API key).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase v9 modular (via CDN) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      push,
+      onChildAdded,
+      set,
+      onValue,
+      serverTimestamp,
+      query,
+      orderByChild,
+      limitToLast
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+
+    // ----- Firebase config (with databaseURL) -----
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzDedDDrJDitSJXUEpJQ4ujn__8EoH53o",
+      authDomain: "ai-chatbot-175e4.firebaseapp.com",
+      projectId: "ai-chatbot-175e4",
+      storageBucket: "ai-chatbot-175e4.firebasestorage.app",
+      messagingSenderId: "226211308666",
+      appId: "1:226211308666:web:c8819c34e29583d16247c3",
+      databaseURL: "https://ai-chatbot-175e4-default-rtdb.firebaseio.com"
+    };
+
+    // init firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // UI refs
+    const signupForm = document.getElementById('signup-form');
+    const loginForm = document.getElementById('login-form');
+    const showLoginBtn = document.getElementById('show-login');
+    const showSignupBtn = document.getElementById('show-signup');
+    const btnSignup = document.getElementById('btn-signup');
+    const btnLogin = document.getElementById('btn-login');
+    const btnSignout = document.getElementById('btn-signout');
+    const afterAuth = document.getElementById('after-auth');
+    const authArea = document.getElementById('auth-area');
+    const meDiv = document.getElementById('me');
+    const welcome = document.getElementById('welcome');
+    const status = document.getElementById('status');
+    const inputMsg = document.getElementById('input-message');
+    const btnSend = document.getElementById('btn-send');
+    const messagesEl = document.getElementById('messages');
+    const usersEl = document.getElementById('users');
+
+    showLoginBtn.addEventListener('click', ()=>{ signupForm.style.display='none'; loginForm.style.display='block' });
+    showSignupBtn.addEventListener('click', ()=>{ signupForm.style.display='block'; loginForm.style.display='none' });
+
+    // ---------- Detection & Utilities ----------
+    const abusiveKeywords = ["fuck","shit","bitch","asshole","bastard","damn","slut","dick"]; // demo list
+    function detectAbuse(text){
+      if(!text) return false;
+      const lower = text.toLowerCase();
+      for(const k of abusiveKeywords) if(lower.includes(k)) return true;
+      return false;
+    }
+    function detectSpam(text){
+      if(!text) return false;
+      if(/https?:\/\/|www\./i.test(text)) return true;
+      if(text.length>6 && (text === text.toUpperCase()) ) return true;
+      if(/(.)\1{8,}/.test(text)) return true;
+      return false;
+    }
+
+    function detectTone(text){
+      // simple heuristic-based tone detection
+      const positives = ["good","great","awesome","fantastic","happy","love","nice","well","fine","excellent","cool","amazing"];
+      const negatives = ["bad","sad","angry","hate","upset","terrible","not good","worst","sucks","tired","bored","sorry"];
+      const lower = (text||'').toLowerCase();
+      let score = 0;
+      for(const p of positives) if(lower.includes(p)) score++;
+      for(const n of negatives) if(lower.includes(n)) score--;
+      if(score > 0) return {tone:'positive',score};
+      if(score < 0) return {tone:'negative',score};
+      return {tone:'neutral',score:0};
+    }
+
+    function renderMessage(msgObj){
+      const {id, text, fromId, fromName, ts, flags, isBot, meta} = msgObj;
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (isBot ? 'bot' : (fromId === auth.currentUser?.uid ? 'me' : ''));
+      if(flags?.abuse) wrap.classList.add('highlight-abuse');
+      if(flags?.spam) wrap.classList.add('highlight-spam');
+
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'meta';
+      const time = new Date(ts||Date.now()).toLocaleTimeString();
+      metaDiv.innerHTML = `<strong>${fromName || (isBot ? 'AI Assistant' : 'Unknown')}</strong> • ${time}`;
+      if(flags?.abuse) metaDiv.innerHTML += `<span class="badge abuse">Abusive</span>`;
+      if(flags?.spam) metaDiv.innerHTML += `<span class="badge spam">Spam</span>`;
+      // if meta has tone
+      if(meta?.tone){
+        const tspan = document.createElement('span');
+        tspan.className = 'tone ' + (meta.tone === 'positive' ? 'pos' : (meta.tone === 'negative' ? 'neg' : 'mid'));
+        tspan.textContent = meta.tone;
+        metaDiv.appendChild(tspan);
+      }
+      wrap.appendChild(metaDiv);
+
+      const p = document.createElement('div');
+      p.textContent = text;
+      wrap.appendChild(p);
+
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    const rendered = new Set();
+    const msgsRef = ref(db, 'messages');
+    const msgsQuery = query(msgsRef, orderByChild('ts'), limitToLast(300));
+    onChildAdded(msgsQuery, (snap) => {
+      const id = snap.key;
+      if(rendered.has(id)) return;
+      const data = snap.val();
+      data.id = id;
+      renderMessage(data);
+      rendered.add(id);
+    });
+
+    // users list
+    const usersRef = ref(db,'users');
+    onValue(usersRef,(snap)=>{
+      usersEl.innerHTML='';
+      const users = snap.val()||{};
+      for(const uid in users){
+        const u = users[uid];
+        const row = document.createElement('div');
+        row.className='user-row';
+        row.innerHTML = `<div><strong>${u.displayName||'User'}</strong><div class="mini muted">${u.email||''}</div></div><div class="small muted">${u.online? 'online' : 'offline'}</div>`;
+        usersEl.appendChild(row);
+      }
+    });
+
+    // ---------- Signup / Login ----------
+    btnSignup.addEventListener('click', async ()=>{
+      const username = document.getElementById('signup-username').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const pass = document.getElementById('signup-password').value;
+      if(!username || !email || pass.length < 6){ alert('Enter display name, email and password (>=6 chars)'); return; }
+      try{
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await updateProfile(cred.user, { displayName: username });
+        // store user record + memory skeleton
+        await set(ref(db, 'users/' + cred.user.uid), {
+          displayName: username,
+          email,
+          online:true,
+          lastSeen: Date.now(),
+          memory: {joined: Date.now(), lastTopic: null}
+        });
+        alert('Signed up! You are now logged in.');
+      }catch(e){ console.error(e); alert('Signup error: ' + e.message) }
+    });
+
+    btnLogin.addEventListener('click', async ()=>{
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-password').value;
+      if(!email || !pass){ alert('Enter email and password'); return; }
+      try{
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        await set(ref(db, 'users/' + cred.user.uid + '/online'), true);
+        await set(ref(db, 'users/' + cred.user.uid + '/lastSeen'), Date.now());
+      }catch(e){ console.error(e); alert('Login error: ' + e.message) }
+    });
+
+    btnSignout.addEventListener('click', async ()=>{
+      const uid = auth.currentUser?.uid;
+      if(uid) {
+        await set(ref(db, 'users/' + uid + '/online'), false);
+        await set(ref(db, 'users/' + uid + '/lastSeen'), Date.now());
+      }
+      await signOut(auth);
+    });
+
+    // ---------- Bot intelligence ----------
+    // Big map of smart responses (100+). This is pattern-based: check regex/presence.
+    // Expand this mapping as you like.
+    const SMART_RESPONSES = [
+      {pattern: /^(hi|hello|hey|yo)\b/i, reply: "Hello! How can I help you today?"},
+      {pattern: /\bgood morning\b/i, reply: "Good morning! Hope you're doing great 😊"},
+      {pattern: /\bgood afternoon\b/i, reply: "Good afternoon! How can I assist you today?"},
+      {pattern: /\bgood evening\b/i, reply: "Good evening! Hope your day went well."},
+      {pattern: /\bhow are you\b/i, reply: "I'm fine, thanks! How are you?"},
+      {pattern: /\bhow r u\b/i, reply: "I'm fine! How about you?"},
+      {pattern: /\bwhat is your name\b/i, reply: "I'm your AI Assistant demo. You can call me Assistant."},
+      {pattern: /\bwho are you\b/i, reply: "I'm an AI assistant built to help with quick answers, jokes, facts, and simple weather."},
+      {pattern: /\bwhat is a computer\b/i, reply: "A computer is an electronic device that processes data and performs calculations based on instructions. It stores and retrieves information digitally."},
+      {pattern: /\bwhat is computer\b/i, reply: "A computer is an electronic machine used to process and store data, run programs, and perform calculations."},
+      {pattern: /\bwhat is ai\b/i, reply: "AI (Artificial Intelligence) enables machines to perform tasks that typically require human intelligence — like learning, reasoning, and problem solving."},
+      {pattern: /\bdefine algorithm\b/i, reply: "An algorithm is a step-by-step procedure to solve a problem or perform a task."},
+      {pattern: /\bwhat is programming\b/i, reply: "Programming is writing instructions (code) that a computer follows to perform tasks."},
+      {pattern: /\bwhat is html\b/i, reply: "HTML (HyperText Markup Language) is the standard language used to create web pages."},
+      {pattern: /\bwhat is css\b/i, reply: "CSS (Cascading Style Sheets) controls how HTML elements are displayed — it handles layout, colors, fonts and more."},
+      {pattern: /\bwhat is javascript\b/i, reply: "JavaScript is a programming language that runs in the browser and lets web pages be interactive."},
+      {pattern: /\bhow to learn programming\b/i, reply: "Start with fundamentals: variables, control flow, functions. Practice small projects and read docs. Consistency is key."},
+      {pattern: /\bwhat is python\b/i, reply: "Python is a beginner-friendly programming language used for web, data, scripting, and more."},
+      {pattern: /\bwhat is a variable\b/i, reply: "A variable stores a value (like text or numbers) that your program can use and change."},
+      {pattern: /\bwhat is function\b/i, reply: "A function is a reusable block of code that performs a specific task."},
+      {pattern: /\bhow to make a website\b/i, reply: "Use HTML for structure, CSS for styling, and JavaScript for interactivity. Host it on a platform like GitHub Pages or Netlify."},
+      {pattern: /\bwhat is recursion\b/i, reply: "Recursion is when a function calls itself to solve smaller parts of a problem."},
+      {pattern: /\bwhat is array\b/i, reply: "An array is a collection of elements (like numbers or strings) stored in order."},
+      {pattern: /\bwhat is pointer\b/i, reply: "A pointer holds a memory address — often used in languages like C to refer to other variables."},
+      {pattern: /\bwikipedia\b/i, reply: "You can search Wikipedia for detailed info. Tell me a topic and I'll summarize if you want."},
+      {pattern: /\bthank\b/i, reply: "You're welcome! Glad I could help 😊"},
+      {pattern: /\bbye\b/i, reply: "Goodbye! Take care. Come back anytime."},
+      {pattern: /\btime\b/i, reply: () => `The current time on your device is ${new Date().toLocaleTimeString()}.`},
+      {pattern: /\bdate\b/i, reply: () => `Today's date is ${new Date().toLocaleDateString()}.`},
+      {pattern: /\bsolve (\d+)\s*[\+\-\*\/]\s*(\d+)/i, reply: (m) => {
+         // simple inline math (only one operator)
+         try{
+           const expr = m[0].replace('solve','').trim();
+           // eslint-disable-next-line no-eval
+           const val = eval(expr);
+           return `Solution: ${expr} = ${val}`;
+         }catch(e){ return "I couldn't compute that math expression." }
+      }},
+      // jokes/facts/weather triggers handled below (patterns kept)
+      {pattern: /\btell me a joke\b/i, reply: "__JOKE__"},
+      {pattern: /\bjoke\b/i, reply: "__JOKE__"},
+      {pattern: /\btell me a fact\b/i, reply: "__FACT__"},
+      {pattern: /\bfact\b/i, reply: "__FACT__"},
+      {pattern: /\bweather in ([a-z ,]+)\b/i, reply: (m) => ({cmd:'weather',city: m[1].trim()})},
+      {pattern: /\bwhat(?:'s| is) the weather in ([a-z ,]+)\b/i, reply: (m)=> ({cmd:'weather',city:m[1].trim()})},
+      {pattern: /\bhelp\b/i, reply: "You can ask me questions like 'what is computer', 'tell me a joke', 'tell me a fact', or 'weather in <city>'."},
+      {pattern: /\bwho made you\b/i, reply: "I was created as a demo chatbot using Firebase and simple JS rules."},
+      {pattern: /\bwhat can you do\b/i, reply: "I can answer many common questions, tell jokes & facts, check simple weather, detect tone, and remember your name."},
+      {pattern: /\bhow to (?:install|setup) (.+)\b/i, reply: "Search official docs for precise setup steps. Tell me what you want to install and I can give a brief checklist."},
+      {pattern: /\bname some programming languages\b/i, reply: "Popular languages include Python, JavaScript, Java, C, C++, C#, Ruby, Go, Rust."},
+      {pattern: /\bwhat is github\b/i, reply: "GitHub is a platform for hosting and collaborating on code using git version control."},
+      // ---- Add many small Q/A variations to reach 100+ responsiveness ----
+      {pattern: /\bwhat is cloud computing\b/i, reply: "Cloud computing delivers computing services (servers, storage, databases) over the Internet."},
+      {pattern: /\bwhat is database\b/i, reply: "A database stores structured data that applications can query and update."},
+      {pattern: /\bwhat is http\b/i, reply: "HTTP is the protocol used by the web for requesting and transferring web pages."},
+      {pattern: /\bwhat is api\b/i, reply: "An API (Application Programming Interface) lets software applications communicate with each other."},
+      {pattern: /\bexplain (tcp|udp|ip)\b/i, reply: "TCP and UDP are transport protocols; TCP is reliable, UDP is faster but not guaranteed. IP routes packets across the network."},
+      {pattern: /\bwhat is loop\b/i, reply: "A loop repeats a block of code until a condition is met."},
+      {pattern: /\bwhat is class\b/i, reply: "A class is a blueprint for creating objects in object-oriented programming."},
+      {pattern: /\bwhat is object\b/i, reply: "An object is an instance of a class, containing data and methods."},
+      {pattern: /\bwhat is inheritance\b/i, reply: "Inheritance allows a class to inherit properties and methods from another class."},
+      {pattern: /\bwhat is encapsulation\b/i, reply: "Encapsulation hides internal details and exposes only the necessary parts of an object."},
+      {pattern: /\bwhat is polymorphism\b/i, reply: "Polymorphism lets objects be treated as instances of their parent class, allowing multiple implementations."},
+      {pattern: /\bwhat is os\b/i, reply: "An OS (Operating System) manages hardware and provides services for applications."},
+      {pattern: /\bwhat is compiler\b/i, reply: "A compiler translates source code into executable machine code."},
+      {pattern: /\bwhat is interpreter\b/i, reply: "An interpreter executes code line-by-line rather than producing an executable file."},
+      {pattern: /\bwhat is binary\b/i, reply: "Binary is a number system (base-2) using 0 and 1, used by computers."},
+      {pattern: /\bwhat is hexadecimal\b/i, reply: "Hexadecimal (base-16) uses digits 0–9 and letters A–F, used for compact binary representation."},
+      {pattern: /\bwhat is algorithm complexity\b/i, reply: "Algorithm complexity (Big O) measures time or space needed by an algorithm relative to input size."},
+      {pattern: /\bwhat is sorting\b/i, reply: "Sorting arranges data in a particular order, like ascending or descending."},
+      {pattern: /\bwhat is stack\b/i, reply: "A stack is LIFO (last-in-first-out) data structure."},
+      {pattern: /\bwhat is queue\b/i, reply: "A queue is FIFO (first-in-first-out) data structure."},
+      {pattern: /\bwhat is linked list\b/i, reply: "A linked list is a collection of nodes where each node points to the next node."},
+      {pattern: /\bwhat is tree\b/i, reply: "A tree is a hierarchical data structure with a root and child nodes."},
+      {pattern: /\bwhat is graph\b/i, reply: "A graph is a set of nodes connected by edges, useful for networks and relationships."},
+      {pattern: /\bwhat is database normalization\b/i, reply: "Normalization organizes database tables to reduce redundancy and improve integrity."},
+      {pattern: /\bwhat is sql\b/i, reply: "SQL is a language for querying and managing relational databases."},
+      {pattern: /\bwhat is nosql\b/i, reply: "NoSQL databases are non-relational, designed for flexibility and scalability with varied data models."},
+      {pattern: /\bwhat is machine learning\b/i, reply: "Machine learning is teaching computers to learn patterns from data without explicit programming."},
+      {pattern: /\bwhat is deep learning\b/i, reply: "Deep learning uses neural networks with many layers to learn complex patterns from large datasets."},
+      {pattern: /\bwhat is neural network\b/i, reply: "A neural network is a model inspired by the brain, composed of layers of interconnected nodes."},
+      {pattern: /\bwhat is dataset\b/i, reply: "A dataset is a collection of data used to train or test models."},
+      {pattern: /\bwhat is overfitting\b/i, reply: "Overfitting happens when a model learns noise in training data and performs poorly on new data."},
+      {pattern: /\bwhat is underfitting\b/i, reply: "Underfitting is when a model is too simple to capture the underlying pattern in data."},
+      {pattern: /\bwhat is regression\b/i, reply: "Regression predicts continuous values; classification predicts categories."},
+      {pattern: /\bwhat is classification\b/i, reply: "Classification assigns inputs to discrete categories."},
+      {pattern: /\bhow to write a resume\b/i, reply: "Start with contact details, a short summary, skills, experience, and keep it concise and error-free."},
+      {pattern: /\bhow to prepare for interview\b/i, reply: "Practice common questions, review fundamentals, prepare examples using the STAR method, and ask questions."},
+      {pattern: /\bwhat is git\b/i, reply: "Git is a distributed version control system to track changes in code."},
+      {pattern: /\bhow to push to github\b/i, reply: "Use 'git add', 'git commit', and 'git push' after connecting your local repo to a GitHub remote."},
+      {pattern: /\bwhat is npm\b/i, reply: "npm is the Node package manager used to install JavaScript libraries."},
+      {pattern: /\bwhat is node\.js\b/i, reply: "Node.js lets you run JavaScript on the server outside the browser."},
+      {pattern: /\bwhat is framework\b/i, reply: "A framework gives a structure and tools to build applications more quickly."},
+      {pattern: /\bwhat is library\b/i, reply: "A library is a collection of prewritten code you can use to perform common tasks."},
+      {pattern: /\bwhat is react\b/i, reply: "React is a popular JavaScript library for building user interfaces with components."},
+      {pattern: /\bwhat is angular\b/i, reply: "Angular is a full-featured web application framework from Google."},
+      {pattern: /\bwhat is vue\b/i, reply: "Vue is a progressive JavaScript framework for building interactive user interfaces."},
+      {pattern: /\bhow to center a div\b/i, reply: "Use flexbox: parent {display:flex; align-items:center; justify-content:center;}."},
+      {pattern: /\bwhat is api endpoint\b/i, reply: "An endpoint is a specific URL where an API accepts requests."},
+      {pattern: /\bwhat is http status 404\b/i, reply: "404 means Not Found — the server couldn't find the requested resource."},
+      {pattern: /\bwhat is http status 500\b/i, reply: "500 is Internal Server Error — the server had an unexpected condition."},
+      {pattern: /\bwhat is ssl\b/i, reply: "SSL/TLS encrypts data between a client and server to secure communications."},
+      {pattern: /\bhow to secure a website\b/i, reply: "Use HTTPS, sanitize inputs, update dependencies, and follow secure coding practices."},
+      {pattern: /\bwhat is encryption\b/i, reply: "Encryption transforms data so only authorized parties can read it."},
+      {pattern: /\bwhat is hashing\b/i, reply: "Hashing maps data to fixed-size values — commonly used for checksums and password storage."},
+      {pattern: /\bwhat is oauth\b/i, reply: "OAuth is an authorization protocol allowing apps limited access to user accounts."},
+      {pattern: /\bhow to improve code quality\b/i, reply: "Write tests, follow style guides, review code, and refactor small pieces often."},
+      {pattern: /\bwhat is testing\b/i, reply: "Testing verifies that code behaves as expected. Types include unit, integration, and end-to-end tests."},
+      {pattern: /\bwhat is devops\b/i, reply: "DevOps combines development and operations to automate and streamline software delivery."},
+      {pattern: /\bwhat is ci\/cd\b/i, reply: "CI/CD automates building, testing, and deploying code changes to production."},
+      {pattern: /\bwhat is docker\b/i, reply: "Docker packages applications into containers so they run consistently across environments."},
+      {pattern: /\bwhat is kubernetes\b/i, reply: "Kubernetes orchestrates containerized applications across clusters of machines."},
+      {pattern: /\bwhat is cloud provider\b/i, reply: "Major cloud providers: AWS, Azure, and Google Cloud Platform."},
+      {pattern: /\bhow to manage time\b/i, reply: "Prioritize tasks, set short goals, avoid multitasking, and take regular breaks."},
+      {pattern: /\bwhat is ai ethics\b/i, reply: "AI ethics addresses fairness, privacy, transparency, and societal impact of AI systems."},
+      {pattern: /\bwhat is blockchain\b/i, reply: "Blockchain is a distributed ledger that records transactions securely across many nodes."},
+      {pattern: /\bwhat is cryptocurrency\b/i, reply: "Cryptocurrency is digital money secured by cryptography and often recorded on blockchains."},
+      {pattern: /\bwhat is iot\b/i, reply: "IoT (Internet of Things) connects physical devices to the internet to exchange data."},
+      {pattern: /\bwhat is 5g\b/i, reply: "5G is the latest generation of mobile networks offering higher speeds and lower latency."},
+      {pattern: /\bwhat is virtual reality\b/i, reply: "VR simulates immersive environments using headsets and controllers."},
+      {pattern: /\bwhat is augmented reality\b/i, reply: "AR overlays digital content on the real world, e.g., phone camera showing info."},
+      {pattern: /\bhow to stay motivated\b/i, reply: "Set clear goals, break tasks into small steps, reward progress, and maintain a routine."},
+      {pattern: /\bwhat is machine\b learning\b/i, reply: "Machine learning uses data to build models that make predictions or decisions."},
+      // end of SMART_RESPONSES
+    ];
+
+    // jokes & facts arrays (demo)
+    const JOKES = [
+      "Why did the computer show up at work late? It had a hard drive.",
+      "Why do programmers prefer dark mode? Because light attracts bugs!",
+      "Why was the cell phone wearing glasses? It lost its contacts.",
+      "Why did the developer go broke? Because he used up all his cache.",
+      "What do you call 8 hobbits? A hobbyte."
+    ];
+    const FACTS = [
+      "Honey never spoils — archaeologists have found edible honey in ancient tombs.",
+      "A group of flamingos is called a flamboyance.",
+      "Octopuses have three hearts.",
+      "The first computer programmer was Ada Lovelace (19th century).",
+      "Bananas are berries, botanically."
+    ];
+
+    // Helper: try to match SMART_RESPONSES
+    function matchSmartResponse(text){
+      for(const rule of SMART_RESPONSES){
+        const m = text.match(rule.pattern);
+        if(m){
+          if(typeof rule.reply === 'function') return rule.reply(m);
+          if(typeof rule.reply === 'string') return rule.reply;
+          return rule.reply;
+        }
+      }
+      return null;
+    }
+
+    // Weather helper using Open-Meteo geocoding + forecast (no key)
+    async function getWeatherForCity(city){
+      try{
+        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+        const gRes = await fetch(geoUrl);
+        const gJson = await gRes.json();
+        if(!gJson.results || gJson.results.length === 0) return `I couldn't find location "${city}".`;
+        const loc = gJson.results[0];
+        const lat = loc.latitude;
+        const lon = loc.longitude;
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`;
+        const wRes = await fetch(weatherUrl);
+        const wJson = await wRes.json();
+        if(!wJson.current_weather) return `Couldn't fetch weather data for ${city}.`;
+        const cw = wJson.current_weather;
+        return `Weather in ${loc.name}, ${loc.country}: ${cw.temperature}°C, wind ${cw.windspeed} km/h, condition code ${cw.weathercode}.`;
+      }catch(e){
+        console.error('weather error', e);
+        return "Sorry, I couldn't fetch weather right now.";
+      }
+    }
+
+    // Bot reply generator (uses matchSmartResponse, jokes/facts, weather, fallback)
+    async function generateBotReply(userText, userId){
+      const lower = userText.trim();
+      // direct match
+      const matched = matchSmartResponse(lower);
+      if(matched){
+        if(typeof matched === 'object' && matched.cmd === 'weather'){
+          // fetch weather
+          const city = matched.city;
+          return await getWeatherForCity(city);
+        }
+        if(matched === "__JOKE__"){
+          // rotate jokes based on time
+          return JOKES[Math.floor(Math.random()*JOKES.length)];
+        }
+        if(matched === "__FACT__"){
+          return FACTS[Math.floor(Math.random()*FACTS.length)];
+        }
+        if(typeof matched === 'function') return matched(lower);
+        return matched;
+      }
+
+      // small-pattern checks
+      if(/\bhow to\b/i.test(lower) && lower.length < 60){
+        return "For 'how to' questions, try to be specific. Tell me what you want to achieve and I can give step-by-step tips.";
+      }
+
+      // fallback: simple helpful reply + small memory update suggestion
+      return `I heard: "${userText}". I might be limited here, but I can answer many common questions — try 'tell me a joke' or 'weather in <city>'.`;
+    }
+
+    // send message to DB with flags and meta
+    async function sendMessage(text, fromId, fromName, isBot=false, flags={}, meta={}){
+      const payload = {
+        text,
+        fromId,
+        fromName,
+        ts: Date.now(),
+        isBot: !!isBot,
+        flags: flags || {},
+        meta: meta || {}
+      };
+      // push and return
+      return await push(ref(db,'messages'), payload);
+    }
+
+    // ------------------ Send flow (with tone, memory, bot reply) ------------------
+    btnSend.addEventListener('click', async ()=>{
+      await handleSend();
+    });
+    inputMsg.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') handleSend(); });
+
+    async function handleSend(){
+      const text = inputMsg.value.trim();
+      if(!text) return;
+      const user = auth.currentUser;
+      if(!user){ alert('Sign in first'); return; }
+
+      // determine flags & tone
+      const abuse = detectAbuse(text);
+      const spam = detectSpam(text);
+      const toneObj = detectTone(text);
+
+      // update user's memory (lastTopic, lastTone)
+      try{
+        await set(ref(db, `users/${user.uid}/memory/lastTopic`), text);
+        await set(ref(db, `users/${user.uid}/memory/lastTone`), toneObj.tone);
+      }catch(e){ console.warn('memory update fail', e) }
+
+      // push user's message
+      try{
+        await sendMessage(text, user.uid, user.displayName || user.email, false, {abuse, spam}, {tone: toneObj.tone});
+      }catch(e){
+        alert('Failed to send message: ' + e.message);
+        return;
+      }
+      inputMsg.value='';
+
+      // If abusive, send system warnings and the bot may refuse
+      if(abuse){
+        await sendMessage("Your message was flagged as abusive. Please be respectful.", 'system', 'System', true, {abuse:true});
+        await sendMessage("I cannot respond to abusive messages. Let's keep the chat respectful.", 'bot', 'AI Assistant', true, {abuse:true});
+        return;
+      }
+
+      if(spam){
+        await sendMessage("Your message looks like spam. Please avoid posting links or repeated content.", 'system', 'System', true, {spam:true});
+      }
+
+      // generate bot reply (async)
+      setTimeout(async ()=>{
+        const reply = await generateBotReply(text, user.uid);
+        // bot tone detection on its reply (optional)
+        const botTone = detectTone(reply).tone;
+        await sendMessage(reply, 'bot', 'AI Assistant', true, {}, {tone: botTone});
+      }, 700 + Math.random()*800);
+    }
+
+    // copy-on-click messages
+    messagesEl.addEventListener('click', (e)=>{
+      const el = e.target.closest('.msg');
+      if(!el) return;
+      const text = el.querySelector('div:nth-child(2)')?.textContent;
+      if(text) navigator.clipboard?.writeText(text).then(()=>{/* silent */});
+    });
+
+    // ---------- Auth state ----------
+
+    onAuthStateChanged(auth, async (user)=>{
+      if(user){
+        signupForm.style.display='none';
+        loginForm.style.display='none';
+        afterAuth.style.display='block';
+        authArea.querySelector('hr').style.display='block';
+        meDiv.textContent = user.displayName || user.email;
+        welcome.textContent = `Hello ${user.displayName||'User'}, how can I help you?`;
+        status.textContent = 'You are online';
+        inputMsg.disabled = false; btnSend.disabled = false;
+        // ensure user record exists with memory skeleton
+        try{
+          const uRef = ref(db, 'users/' + user.uid);
+          await set(ref(db, 'users/' + user.uid + '/displayName'), user.displayName || 'User');
+          await set(ref(db, 'users/' + user.uid + '/email'), user.email || '');
+          await set(ref(db, 'users/' + user.uid + '/online'), true);
+          await set(ref(db, 'users/' + user.uid + '/lastSeen'), Date.now());
+          // ensure memory if not present
+          const memRef = ref(db, `users/${user.uid}/memory`);
+          await set(memRef, {joined: Date.now(), lastTopic: null, lastTone: null});
+        }catch(e){ console.warn('user write error', e) }
+      } else {
+        signupForm.style.display='block';
+        loginForm.style.display='none';
+        afterAuth.style.display='none';
+        authArea.querySelector('hr').style.display='none';
+        meDiv.textContent = '';
+        welcome.textContent = 'Welcome';
+        status.textContent = 'Please sign in to chat';
+        inputMsg.disabled = true; btnSend.disabled = true;
+      }
+    });
+
+    // initial greeting (only once)
+    (async ()=>{
+      // no automatic writes here to avoid duplicates
+    })();
+
+    // small helpful logging to console for debugging
+    console.log('Smart AI Chatbot loaded. If messages don\'t send, ensure Realtime Database is enabled and databaseURL is correct.');
+  </script>
+</body>
+</html>

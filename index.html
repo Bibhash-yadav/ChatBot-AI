@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Chatbot AI</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- MOBILE MENU BUTTON -->
+
+ <button id="mobileMenu" class="mobile-menu-btn">☰</button>
+ 
+ 
+
+  <!-- MOBILE BACKDROP (click to close) -->
+  <div id="backdrop" class="backdrop"></div>
+
+  <div class="app">
+
+    <!-- LEFT SIDEBAR (AUTH / PROFILE) -->
+    <aside class="panel glass left" id="sidebar">
+
+      <div class="brand">ChatBot AI</div>
+
+      <!-- AUTH AREA -->
+      <div id="auth-area">
+
+        <!-- SIGNUP CARD -->
+        <div id="signup-card" class="card">
+          <h3>Create account</h3>
+          <input id="signup-name" placeholder="Display name">
+          <input id="signup-email" type="email" placeholder="Email">
+          <input id="signup-pass" type="password" placeholder="Password (min 6)">
+          <button id="btn-signup" class="btn primary">Sign up</button>
+          <button id="show-login" class="btn ghost">Already have an account?</button>
+        </div>
+
+        <!-- LOGIN CARD -->
+        <div id="login-card" class="card" style="display:none">
+          <h3>Log in</h3>
+          <input id="login-email" type="email" placeholder="Email">
+          <input id="login-pass" type="password" placeholder="Password">
+          <button id="btn-login" class="btn primary">Log in</button>
+          <button id="show-signup" class="btn ghost">Create account</button>
+          <button id="btn-reset" class="btn tiny ghost">Reset password</button>
+        </div>
+      </div>
+
+      <!-- PROFILE CARD -->
+      <div id="profile-card" class="card" style="display:none">
+        <div class="profile-row">
+          <div id="avatar" class="avatar">U</div>
+          <div>
+            <div id="me-name" class="name">User</div>
+            <div id="me-email" class="muted small">email</div>
+          </div>
+        </div>
+        <button id="btn-signout" class="btn ghost small">Sign out</button>
+      </div>
+
+      <div class="card small muted">
+        Private chat — only you can see your messages.
+      </div>
+
+    </aside>
+
+    <!-- CENTER CHAT PANEL -->
+    <main class="panel glass center">
+
+      <header class="header">
+        <div>
+          <div class="title">Private AI Assistant</div>
+          <div id="welcome" class="muted">Sign in to start</div>
+        </div>
+        <div id="typing" class="muted small"></div>
+      </header>
+
+      <!-- CHAT MESSAGES -->
+      <section id="messages" class="messages"></section>
+
+      <!-- COMPOSER -->
+      <div class="composer">
+
+        <div class="left-tools">
+          <button id="emoji-btn" class="btn icon">😊</button>
+          <div id="emoji-picker" class="emoji-picker" style="display:none"></div>
+
+          <button id="attach-btn" class="btn icon">📎</button>
+          <input id="fileInput" type="file" style="display:none">
+        </div>
+
+        <input id="msg-input" placeholder="Type a message..." disabled>
+
+        <div class="right-tools">
+          <button id="mic-btn" class="btn icon">🎤</button>
+          <button id="send-btn" class="btn primary" disabled>Send</button>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- RIGHT TOOL PANEL -->
+    <aside class="panel glass right">
+      <div class="card">
+        <div class="card-title">Quick tools</div>
+
+        <button id="btn-joke" class="btn tiny">Joke</button>
+        <button id="btn-fact" class="btn tiny">Fact</button>
+
+        <hr>
+
+        <input id="weatherCity" placeholder="City">
+        <button id="btn-weather" class="btn tiny">Weather</button>
+
+        <hr>
+
+        <label><input id="ttsToggle" type="checkbox"> Enable TTS (Bot Voice)</label>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- MAIN JS -->
+  <script type="module" src="firebase.js"></script>
+  <script type="module" src="app.js"></script>
+
+  <!-- MENU SCRIPT -->
+  <script>
+    const menuBtn = document.getElementById("mobileMenu");
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("backdrop");
+
+    menuBtn.onclick = () => {
+      sidebar.classList.add("open");
+      backdrop.classList.add("show");
+    };
+
+    backdrop.onclick = () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    };
+  </script>
+
+</body>
+</html>
